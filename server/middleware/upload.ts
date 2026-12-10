@@ -1,13 +1,24 @@
 import multer from "multer";
 import path from "path";
 import fs from "fs";
+import os from "os";
 import crypto from "crypto";
 import { getProjectRoot } from "../utils/paths.js";
 
-export const UPLOADS_DIR = path.join(getProjectRoot(), "uploads");
+export const UPLOADS_DIR = process.env.VERCEL
+  ? path.join(os.tmpdir(), "vaultmatch-uploads")
+  : path.join(getProjectRoot(), "uploads");
 
-if (!fs.existsSync(UPLOADS_DIR)) {
-  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+function ensureUploadsDir() {
+  if (!fs.existsSync(UPLOADS_DIR)) {
+    fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+  }
+}
+
+try {
+  ensureUploadsDir();
+} catch {
+  // Handled lazily on upload
 }
 
 const ALLOWED_MIMES: Record<string, string> = {
@@ -18,6 +29,7 @@ const ALLOWED_MIMES: Record<string, string> = {
 
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => {
+    ensureUploadsDir();
     cb(null, UPLOADS_DIR);
   },
   filename: (_req, file, cb) => {

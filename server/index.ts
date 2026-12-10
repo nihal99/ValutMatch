@@ -23,12 +23,22 @@ const PORT = Number(process.env.PORT) || 5000;
 
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || "http://localhost:5173",
+    origin: process.env.CLIENT_URL || true,
     credentials: true,
   })
 );
 app.use(express.json({ limit: "2mb" }));
 app.use(cookieParser());
+
+let seedPromise: Promise<void> | null = null;
+app.use("/api", (_req, _res, next) => {
+  if (!seedPromise) {
+    seedPromise = runSeed().catch((err) => {
+      console.warn("[Seed] Skipped or failed:", (err as Error).message);
+    });
+  }
+  seedPromise.finally(() => next());
+});
 
 // Health & AI Configuration status
 app.get("/api/health", (_req, res) => {
@@ -95,4 +105,8 @@ async function start() {
   });
 }
 
-start();
+if (!process.env.VERCEL) {
+  start();
+}
+
+export default app;
